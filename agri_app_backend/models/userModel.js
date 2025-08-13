@@ -2,9 +2,9 @@
 const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema({
-    userId: { type: String, required: true, unique: true }, // e.g., email or phone number
-    password: { type: String, required: true }, // <-- Add this line
-    name: { type: String, required: true },
+    userId: { type: String, required: true, unique: true }, // This will be the user's mobile number
+    password: { type: String, required: true },
+    name: { type: String, required: true },
     userType: {
         type: String,
         required: true,
