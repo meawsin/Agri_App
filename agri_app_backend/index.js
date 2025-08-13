@@ -30,5 +30,15 @@ app.listen(PORT, () => {
 
 // --- Routes ---
 const userRoutes = require('./routes/userRoutes');
-app.use('/api/users', userRoutes); // Any request starting with /api/users will be handled by userRoutes
+const cropRoutes = require('./routes/cropRoutes');
+const productionPlanRoutes = require('./routes/productionPlanRoutes');
+const orderRoutes = require('./routes/orderRoutes');
+const walletRoutes = require('./routes/walletRoutes');
+const transactionRoutes = require('./routes/transactionRoutes');
 
+app.use('/api/users', userRoutes);
+app.use('/api/crops', cropRoutes);
+app.use('/api/plans', productionPlanRoutes); 
+app.use('/api/orders', orderRoutes);
+app.use('/api/wallets', walletRoutes);
+app.use('/api/transactions', transactionRoutes);
