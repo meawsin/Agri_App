@@ -2,14 +2,15 @@
 const express = require('express');
 const router = express.Router();
 const Wallet = require('../models/walletModel');
-const User = require('../models/userModel'); // Needed for Dealer Badge logic
+const User = require('../models/userModel');
+const Transaction = require('../models/transactionModel'); // <-- THIS IS THE FIX
+const auth = require('../middleware/authMiddleware');
 
 // @route   POST /api/wallets
 // @desc    Create a wallet for a user (usually called during registration)
 router.post('/', async (req, res) => {
     try {
         const { userId } = req.body;
-        // Check if wallet already exists
         const existingWallet = await Wallet.findOne({ userId });
         if (existingWallet) {
             return res.status(400).json({ message: 'Wallet already exists for this user.' });
@@ -24,7 +25,7 @@ router.post('/', async (req, res) => {
 
 // @route   GET /api/wallets/user/:userId
 // @desc    Get wallet details for a specific user
-router.get('/user/:userId', async (req, res) => {
+router.get('/user/:userId', auth, async (req, res) => { // Added auth for consistency
     try {
         const wallet = await Wallet.findOne({ userId: req.params.userId });
         if (!wallet) {
@@ -38,29 +39,78 @@ router.get('/user/:userId', async (req, res) => {
 
 // @route   POST /api/wallets/escrow/deposit
 // @desc    Handle escrow deposits for dealers and update their badge
-router.post('/escrow/deposit', async (req, res) => {
-    // Note: In a real app, this would be a more complex transaction
-    // linked to a payment gateway (like bKash, Stripe, etc.)
+router.post('/escrow/deposit', auth, async (req, res) => {
     try {
         const { userId, amount } = req.body;
-
         const wallet = await Wallet.findOneAndUpdate(
             { userId: userId },
-            { $inc: { escrowBalance: amount } }, // Increment the escrow balance
-            { new: true } // Return the updated document
+            { $inc: { escrowBalance: amount } },
+            { new: true }
         );
 
         if (!wallet) {
             return res.status(404).json({ message: 'Wallet not found.' });
         }
-        
-        // You can add the logic here to update the Dealer's badge based on the new escrowBalance
-
         res.status(200).json(wallet);
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });
     }
 });
 
+// @route   POST /api/wallets/add-money
+// @desc    Add money to the logged-in user's wallet (Retailer only)
+// @access  Private
+router.post('/add-money', auth, async (req, res) => {
+    try {
+        const { amount } = req.body;
+        const userId = req.user.id;
+
+        if (req.user.userType !== 'Retailer') {
+            return res.status(403).json({ message: 'Only retailers can add money.' });
+        }
+        if (!amount || amount <= 0) {
+            return res.status(400).json({ message: 'Please provide a valid amount.' });
+        }
+
+        const wallet = await Wallet.findOneAndUpdate(
+            { userId: userId },
+            { $inc: { balance: amount } },
+            { new: true }
+        );
+        if (!wallet) {
+            return res.status(404).json({ message: 'Wallet not found.' });
+        }
+
+        const depositTransaction = new Transaction({
+            walletId: wallet._id,
+            amount: amount,
+            type: 'Credit',
+            purpose: 'Wallet Deposit',
+            status: 'Completed'
+        });
+        await depositTransaction.save();
+
+        res.status(200).json({ message: 'Money added successfully!', newBalance: wallet.balance });
+    } catch (error) {
+        res.status(500).json({ message: "Server error", error: error.message });
+    }
+});
+
+// @route   GET /api/wallets/my-wallet
+// @desc    Get the logged-in user's wallet
+// @access  Private
+router.get('/my-wallet', auth, async (req, res) => {
+    try {
+        const wallet = await Wallet.findOne({ userId: req.user.id });
+        if (!wallet) {
+            const newWallet = new Wallet({ userId: req.user.id });
+            const savedWallet = await newWallet.save();
+            return res.status(200).json(savedWallet);
+        }
+        res.status(200).json(wallet);
+    } catch (error) {
+        res.status(500).json({ message: "Server error", error: error.message });
+    }
+});
 
 module.exports = router;

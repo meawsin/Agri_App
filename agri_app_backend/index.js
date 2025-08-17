@@ -35,6 +35,7 @@ const productionPlanRoutes = require('./routes/productionPlanRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const walletRoutes = require('./routes/walletRoutes');
 const transactionRoutes = require('./routes/transactionRoutes');
+const agentRoutes = require('./routes/agentroutes');
 
 app.use('/api/users', userRoutes);
 app.use('/api/crops', cropRoutes);
@@ -42,3 +43,4 @@ app.use('/api/plans', productionPlanRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/wallets', walletRoutes);
 app.use('/api/transactions', transactionRoutes);
+app.use('/api/agent', agentRoutes);

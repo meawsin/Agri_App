@@ -3,47 +3,27 @@ const express = require('express');
 const router = express.Router();
 const Transaction = require('../models/transactionModel');
 const Wallet = require('../models/walletModel');
+const auth = require('../middleware/authMiddleware'); // 1. Import the middleware
 
-// @route   POST /api/transactions
-// @desc    Create a new transaction (This would be called by other functions, e.g., after an order is paid)
-router.post('/', async (req, res) => {
-    // This is a simplified version. A real transaction needs more security.
-    try {
-        const { walletId, orderId, amount, type, purpose } = req.body;
-
-        // Update the wallet balance
-        const balanceUpdate = type === 'Credit' ? amount : -amount;
-        await Wallet.findByIdAndUpdate(walletId, { $inc: { balance: balanceUpdate } });
-
-        // Create the transaction record
-        const newTransaction = new Transaction({
-            walletId,
-            orderId,
-            amount,
-            type,
-            purpose
-        });
-
-        const savedTransaction = await newTransaction.save();
-        res.status(201).json(savedTransaction);
-
-    } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
-    }
-});
-
+// ... (keep the POST '/' route as is)
 
 // @route   GET /api/transactions/wallet/:walletId
 // @desc    Get all transactions for a specific wallet
-router.get('/wallet/:walletId', async (req, res) => {
+// @access  Private
+router.get('/wallet/:walletId', auth, async (req, res) => { // 2. Add 'auth' middleware here
     try {
+        // Security check: Ensure the user requesting the transactions owns the wallet
+        const wallet = await Wallet.findById(req.params.walletId);
+        if (!wallet || wallet.userId.toString() !== req.user.id) {
+            return res.status(403).json({ message: 'Access denied.' });
+        }
+
         const transactions = await Transaction.find({ walletId: req.params.walletId })
-                                              .sort({ createdAt: -1 }); // Show newest first
+                                              .sort({ createdAt: -1 });
         res.status(200).json(transactions);
     } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: "Server error", error: error.message });
     }
 });
-
 
 module.exports = router;

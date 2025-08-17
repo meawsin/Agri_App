@@ -7,8 +7,8 @@ const cropSchema = new mongoose.Schema({
     // Optional: Link to the initial production plan for traceability
     productionPlan: { type: mongoose.Schema.Types.ObjectId, ref: 'ProductionPlan' },
     cropName: { type: String, required: true },
-    quantity: { type: Number, required: true }, // e.g., in kg
-    price: { type: Number, required: true }, // per unit
+    quantity: { type: Number, required: true },
+    price: { type: Number, required: true },
     qualityGrade: {
         type: String,
         enum: ['Premium', 'Standard', 'Low-grade'],
@@ -21,9 +21,9 @@ const cropSchema = new mongoose.Schema({
     },
     // Quality Control Fields
     qcChecklist: {
-        moisturePercentage: { type: Number },
-        freshnessRating: { type: Number, min: 1, max: 5 }, // e.g., 1 to 5 stars
-        isPestFree: { type: Boolean, default: false }
+        moisturePercentage: { type: Number, required: true },
+        freshnessRating: { type: Number, min: 1, max: 5, required: true },
+        isPestFree: { type: Boolean, default: false, required: true }
     },
     images: [{ type: String, required: true }], // Array of image URLs
 

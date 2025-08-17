@@ -1,2 +1,25 @@
-/.vscode
-/Screenshot 2025-08-12 220150.png
+# Flutter/Dart
+.dart_tool/
+.idea/
+.packages
+build/
+
+# Android
+/android_b/
+android/app/build/
+android/.gradle/
+android/local.properties
+
+# iOS/macOS
+/ios/Pods/
+/ios/Runner.xcworkspace/
+/ios/.symlinks/
+/macos/Pods/
+/macos/Runner.xcworkspace/
+/macos/.symlinks/
+
+# Common
+*.apk
+*.aab
+*.iml
+*.log
