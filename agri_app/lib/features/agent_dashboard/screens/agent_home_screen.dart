@@ -87,15 +87,34 @@ class _AgentHomeScreenState extends State<AgentHomeScreen> {
 
           final farmers = snapshot.data!;
           return ListView.builder(
+            padding: const EdgeInsets.all(8.0), // Add padding
             itemCount: farmers.length,
             itemBuilder: (context, index) {
               final farmer = farmers[index];
               return Card(
-                margin: const EdgeInsets.all(8.0),
+                elevation: 3,
+                margin: const EdgeInsets.symmetric(vertical: 8.0),
                 child: ListTile(
-                  leading: const Icon(Icons.person, size: 40),
-                  title: Text(farmer['name']),
-                  subtitle: Text(farmer['userId']),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16.0,
+                    vertical: 8.0,
+                  ),
+                  leading: const CircleAvatar(child: Icon(Icons.person)),
+                  title: Text(
+                    farmer['name'],
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  // Combine userId and location in the subtitle
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(farmer['userId']),
+                      if (farmer['location'] != null &&
+                          farmer['location'].isNotEmpty)
+                        Text(farmer['location']),
+                    ],
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -110,17 +129,16 @@ class _AgentHomeScreenState extends State<AgentHomeScreen> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
+
+      floatingActionButton: FloatingActionButton(
         onPressed: () async {
-          final result = await Navigator.of(context).push(
+          await Navigator.of(context).push(
             MaterialPageRoute(builder: (context) => const AddFarmerScreen()),
           );
-          if (result == true) {
-            _loadFarmers(); // Refresh the list
-          }
+          _loadFarmers();
         },
-        icon: const Icon(Icons.person_add),
-        label: const Text('Add Farmer'),
+        tooltip: 'Add Farmer', // Tooltip is good for accessibility
+        child: const Icon(Icons.add),
       ),
     );
   }

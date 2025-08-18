@@ -61,10 +61,7 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
           children: [
             Text(
               'Welcome, $_farmerName',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             ),
             const ConnectionStatusIndicator(),
           ],
@@ -99,25 +96,20 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
         children: [
           // Quick Actions Section
           _buildQuickActionsSection(),
-          
+
           // Crops Section
-          Expanded(
-            child: _buildCropsSection(),
-          ),
+          Expanded(child: _buildCropsSection()),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
         onPressed: () async {
           await Navigator.of(context).push(
             MaterialPageRoute(builder: (context) => const AddCropScreen()),
           );
           _loadCrops();
         },
-        icon: const Icon(Icons.add),
-        label: const Text('Add Crop'),
-        backgroundColor: Theme.of(context).primaryColor,
-        foregroundColor: Colors.white,
-        elevation: 6,
+        tooltip: 'Add Crop',
+        child: const Icon(Icons.add),
       ),
     );
   }
@@ -130,9 +122,9 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
         children: [
           Text(
             'Quick Actions',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 16),
           Row(
@@ -145,7 +137,9 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
                   color: AppColors.primaryGreen,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(builder: (context) => const WalletScreen()),
+                      MaterialPageRoute(
+                        builder: (context) => const WalletScreen(),
+                      ),
                     );
                   },
                 ),
@@ -159,7 +153,9 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
                   color: AppColors.primaryYellow,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(builder: (context) => const AddPlanScreen()),
+                      MaterialPageRoute(
+                        builder: (context) => const AddPlanScreen(),
+                      ),
                     );
                   },
                 ),
@@ -180,40 +176,38 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
   }) {
     return Card(
       elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)), // Changed from 16 to 8
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8), // Changed from 16 to 8
+        borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           child: Column(
             children: [
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: color.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  icon,
-                  size: 32,
-                  color: color,
-                ),
+                child: Icon(icon, size: 28, color: color),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Text(
                 title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Text(
                 subtitle,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.7),
-                    ),
+                  color: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.color?.withOpacity(0.7),
+                ),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -237,8 +231,8 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
               Text(
                 'My Crops',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               TextButton.icon(
                 onPressed: _loadCrops,
@@ -318,7 +312,9 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
                         ElevatedButton.icon(
                           onPressed: () async {
                             await Navigator.of(context).push(
-                              MaterialPageRoute(builder: (context) => const AddCropScreen()),
+                              MaterialPageRoute(
+                                builder: (context) => const AddCropScreen(),
+                              ),
                             );
                             _loadCrops();
                           },
@@ -350,7 +346,7 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
   Widget _buildCropCard(Map<String, dynamic> crop, int index) {
     final status = crop['listingStatus'] ?? 'Available';
     final statusColor = _getStatusColor(status);
-    
+
     return Card(
       elevation: 3,
       margin: const EdgeInsets.only(bottom: 12),
@@ -378,7 +374,9 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
                                 child: Icon(
                                   Icons.eco,
                                   size: 40,
-                                  color: AppColors.primaryGreen.withOpacity(0.5),
+                                  color: AppColors.primaryGreen.withOpacity(
+                                    0.5,
+                                  ),
                                 ),
                               );
                             },
@@ -402,25 +400,32 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
                       Text(
                         crop['cropName'] ?? 'Unknown Crop',
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         '${crop['quantity'] ?? 0} kg available',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.7),
-                            ),
+                          color: Theme.of(
+                            context,
+                          ).textTheme.bodyMedium?.color?.withOpacity(0.7),
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: statusColor.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: statusColor.withOpacity(0.3)),
+                              border: Border.all(
+                                color: statusColor.withOpacity(0.3),
+                              ),
                             ),
                             child: Text(
                               status,
@@ -434,7 +439,8 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
                           const Spacer(),
                           Text(
                             '৳${crop['price'] ?? 0}/kg',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
                                   color: AppColors.primaryGreen,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -468,7 +474,9 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
                     onPressed: () {
                       // TODO: View details functionality
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('View details coming soon!')),
+                        const SnackBar(
+                          content: Text('View details coming soon!'),
+                        ),
                       );
                     },
                     icon: const Icon(Icons.visibility),

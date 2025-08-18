@@ -3,18 +3,21 @@ const mongoose = require('mongoose');
 
 const transactionSchema = new mongoose.Schema({
     walletId: { type: mongoose.Schema.Types.ObjectId, ref: 'Wallet', required: true },
-    orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order' }, // Link to an order if applicable
+    orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order' },
     amount: { type: Number, required: true },
     type: {
         type: String,
-        enum: ['Credit', 'Debit'], // Credit is money in, Debit is money out
+        enum: ['Credit', 'Debit'],
         required: true
     },
     purpose: {
         type: String,
-        enum: ['Order Payment', 'Withdrawal', 'Commission', 'Escrow Deposit', 'Loan Disbursal'],
+        enum: ['Order Payment', 'Withdrawal', 'Commission', 'Escrow Deposit', 'Loan Disbursal', 'Wallet Deposit'],
         required: true
     },
+    fromUser: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    toUser: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    description: { type: String },
     status: {
         type: String,
         enum: ['Pending', 'Completed', 'Failed'],

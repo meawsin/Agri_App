@@ -95,7 +95,6 @@ class _RetailerHomeScreenState extends State<RetailerHomeScreen> {
                 ),
               );
             }
-
             final crops = snapshot.data!;
             return ListView.builder(
               padding: const EdgeInsets.all(8.0),

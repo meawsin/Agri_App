@@ -6,17 +6,19 @@ const Crop = require('../models/cropModel');
 const auth = require('../middleware/authMiddleware');
 const Wallet = require('../models/walletModel');
 const Transaction = require('../models/transactionModel');
-const AgentLink = require('../models/agentLinkModel'); // Import AgentLink for commission logic
+const AgentLink = require('../models/agentLinkModel');
+const User = require('../models/userModel'); // Import User model
 
 // @route   POST /api/orders
-// @desc    Create a new order and handle all transactions including commission
+// @desc    Create a new order and handle all detailed transactions
 // @access  Private
 router.post('/', auth, async (req, res) => {
     try {
         const { cropId, quantity, totalPrice } = req.body;
         const buyerId = req.user.id;
 
-        const crop = await Crop.findById(cropId);
+        // Fetch crop and seller details in one go
+        const crop = await Crop.findById(cropId).populate('lister', 'name');
         if (!crop) {
             return res.status(404).json({ message: 'Crop not found.' });
         }
@@ -24,23 +26,29 @@ router.post('/', auth, async (req, res) => {
             return res.status(400).json({ message: 'Not enough quantity available.' });
         }
 
-        // --- Find or Create Wallets ---
-        let buyerWallet = await Wallet.findOne({ userId: buyerId });
-        if (!buyerWallet) {
-            buyerWallet = new Wallet({ userId: buyerId, balance: 10000 }); // Give initial balance for testing
-            await buyerWallet.save();
-        }
-
-        if (buyerWallet.balance < totalPrice) {
+        const buyerWallet = await Wallet.findOne({ userId: buyerId });
+        if (!buyerWallet || buyerWallet.balance < totalPrice) {
             return res.status(400).json({ message: 'Insufficient balance to make this purchase.' });
         }
         
-        const savedOrder = await new Order({ buyer: buyerId, crop: cropId, quantity, totalPrice, paymentStatus: 'Paid' }).save();
+        const sellerId = crop.lister._id;
+        const savedOrder = await new Order({ buyer: buyerId, seller: sellerId, crop: cropId, quantity, totalPrice, paymentStatus: 'Paid' }).save();
 
-        // --- Commission Logic ---
-        const sellerId = crop.lister;
+        // --- Debit Buyer's Wallet with full details ---
+        await Wallet.findByIdAndUpdate(buyerWallet._id, { $inc: { balance: -totalPrice } });
+        await new Transaction({
+            walletId: buyerWallet._id,
+            orderId: savedOrder._id,
+            amount: totalPrice,
+            type: 'Debit',
+            purpose: 'Order Payment',
+            fromUser: buyerId,
+            toUser: sellerId,
+            description: `Paid for ${quantity}kg of ${crop.cropName} to ${crop.lister.name}`
+        }).save();
+        
+        // --- Commission and Seller Payment Logic ---
         const agentLink = await AgentLink.findOne({ farmerId: sellerId });
-
         let farmerEarnings = totalPrice;
         
         if (agentLink) {
@@ -49,32 +57,36 @@ router.post('/', auth, async (req, res) => {
             const commissionAmount = totalPrice * commissionRate;
             farmerEarnings = totalPrice - commissionAmount;
 
-            let agentWallet = await Wallet.findOne({ userId: agentId });
-            if (!agentWallet) {
-                agentWallet = new Wallet({ userId: agentId });
-                await agentWallet.save();
-            }
-            await Wallet.findByIdAndUpdate(agentWallet._id, { $inc: { balance: commissionAmount } });
-            await new Transaction({ walletId: agentWallet._id, orderId: savedOrder._id, amount: commissionAmount, type: 'Credit', purpose: 'Commission' }).save();
+            const agentWallet = await Wallet.findOneAndUpdate({ userId: agentId }, { $inc: { balance: commissionAmount } }, { upsert: true, new: true });
+            await new Transaction({
+                walletId: agentWallet._id,
+                orderId: savedOrder._id,
+                amount: commissionAmount,
+                type: 'Credit',
+                purpose: 'Commission',
+                fromUser: buyerId, // The payment originates from the buyer
+                toUser: agentId,
+                description: `Commission for ${crop.cropName} sale from ${crop.lister.name}`
+            }).save();
         }
         
-        let sellerWallet = await Wallet.findOne({ userId: sellerId });
-        if (!sellerWallet) {
-            sellerWallet = new Wallet({ userId: sellerId });
-            await sellerWallet.save();
-        }
-        await Wallet.findByIdAndUpdate(sellerWallet._id, { $inc: { balance: farmerEarnings } });
-        await new Transaction({ walletId: sellerWallet._id, orderId: savedOrder._id, amount: farmerEarnings, type: 'Credit', purpose: 'Order Payment' }).save();
+        const sellerWallet = await Wallet.findOneAndUpdate({ userId: sellerId }, { $inc: { balance: farmerEarnings } }, { upsert: true, new: true });
+        await new Transaction({
+            walletId: sellerWallet._id,
+            orderId: savedOrder._id,
+            amount: farmerEarnings,
+            type: 'Credit',
+            purpose: 'Order Payment',
+            fromUser: buyerId,
+            toUser: sellerId,
+            description: `Payment received for ${crop.cropName}`
+        }).save();
         
-        // --- End Commission Logic ---
+        // --- End Logic ---
 
-        // Debit buyer's wallet
-        await Wallet.findByIdAndUpdate(buyerWallet._id, { $inc: { balance: -totalPrice } });
-        await new Transaction({ walletId: buyerWallet._id, orderId: savedOrder._id, amount: totalPrice, type: 'Debit', purpose: 'Order Payment' }).save();
-        
         // Update crop quantity
         crop.quantity -= quantity;
-        if (crop.quantity === 0) {
+        if (crop.quantity <= 0) {
             crop.listingStatus = 'Sold';
         }
         await crop.save();

@@ -40,21 +40,20 @@ class _LoginScreenState extends State<LoginScreen> {
           password: _passwordController.text,
         );
 
-        // vvvvvv THIS IS THE CRITICAL FIX vvvvvv
-        await _sessionManager.saveToken(token); // 1. Save the token
+        await _sessionManager.saveToken(token);
 
         if (mounted) {
-          Navigator.of(context).pushReplacement( // 2. Navigate to the router
-            MaterialPageRoute(builder: (context) => const DashboardRouterScreen()),
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (context) => const DashboardRouterScreen(),
+            ),
           );
         }
-        // ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(e.toString())),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(e.toString())));
         }
       } finally {
         if (mounted) {
@@ -80,13 +79,13 @@ class _LoginScreenState extends State<LoginScreen> {
               children: <Widget>[
                 Text(
                   'Welcome Back!',
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  style: Theme.of(context).textTheme.headlineMedium,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Log in to your Agrilink account',
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  style: Theme.of(context).textTheme.titleMedium,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 48),
@@ -135,8 +134,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     return null;
                   },
                 ),
-                
-                const SizedBox(height: 24),
+
+                const SizedBox(height: 32),
 
                 _isLoading
                     ? const Center(child: CircularProgressIndicator())
@@ -144,24 +143,24 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: _login,
                         child: const Text('Login'),
                       ),
-                const SizedBox(height: 16),
-                
+                const SizedBox(height: 24),
+
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Text("Don't have an account?"),
                     TextButton(
                       onPressed: () {
-                        // vvvvvv THIS IS THE SECOND FIX vvvvvv
                         Navigator.of(context).push(
-                          MaterialPageRoute(builder: (context) => const RegisterScreen()),
+                          MaterialPageRoute(
+                            builder: (context) => const RegisterScreen(),
+                          ),
                         );
-                        // ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
                       },
                       child: const Text('Sign Up'),
                     ),
                   ],
-                )
+                ),
               ],
             ),
           ),

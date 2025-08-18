@@ -22,9 +22,9 @@ const cropSchema = new mongoose.Schema({
     
     // Enhanced Quality Control Fields
     qcChecklist: {
-        moisturePercentage: { type: Number, required: true },
-        freshnessRating: { type: Number, min: 1, max: 5, required: true },
-        isPestFree: { type: Boolean, default: false, required: true },
+        moisturePercentage: { type: Number }, // Not required
+        freshnessRating: { type: Number, min: 1, max: 5 }, // Not required
+        isPestFree: { type: Boolean, default: false },
         // Additional QC parameters
         colorGrade: { type: String, enum: ['Excellent', 'Good', 'Fair', 'Poor'] },
         sizeConsistency: { type: String, enum: ['Uniform', 'Mostly Uniform', 'Variable'] },

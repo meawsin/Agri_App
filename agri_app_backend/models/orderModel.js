@@ -24,25 +24,25 @@ const orderSchema = new mongoose.Schema({
     
     // Escrow Information
     escrowInfo: {
-        escrowId: { type: String, required: true },
-        escrowAmount: { type: Number, required: true },
-        escrowStatus: { 
-            type: String, 
+        escrowId: { type: String }, // Not required at creation
+        escrowAmount: { type: Number }, // Not required at creation
+        escrowStatus: {
+            type: String,
             enum: ['Pending', 'Held', 'Released', 'Refunded', 'Disputed'],
             default: 'Pending'
         },
         escrowReleaseDate: { type: Date },
         escrowFee: { type: Number, default: 0 }
     },
-    
+
     // Delivery Information
     deliveryInfo: {
-        pickupLocation: { type: String, required: true },
-        deliveryLocation: { type: String, required: true },
+        pickupLocation: { type: String }, // Not required at creation
+        deliveryLocation: { type: String }, // Not required at creation
         deliveryDate: { type: Date },
         deliveryTime: { type: String },
-        deliveryStatus: { 
-            type: String, 
+        deliveryStatus: {
+            type: String,
             enum: ['Pending', 'Scheduled', 'In Transit', 'Delivered', 'Failed'],
             default: 'Pending'
         },
