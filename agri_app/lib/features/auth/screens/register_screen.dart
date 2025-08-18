@@ -168,7 +168,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.group),
                     ),
-                    value: _selectedUserType,
+                    initialValue: _selectedUserType,
                     items: _userTypes.map((String value) {
                       return DropdownMenuItem<String>(
                         value: value,

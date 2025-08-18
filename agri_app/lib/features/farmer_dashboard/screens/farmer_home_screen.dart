@@ -7,7 +7,6 @@ import 'package:agri_app/features/wallet/screens/wallet_screen.dart';
 import 'package:agri_app/features/farmer_dashboard/widgets/add_plan_screen.dart';
 import 'package:agri_app/features/profile/screens/profile_screen.dart';
 import 'package:agri_app/shared/widgets/connection_status_indicator.dart';
-import 'package:agri_app/shared/widgets/theme_toggle_button.dart';
 import 'package:agri_app/shared/theme/app_colors.dart';
 
 class FarmerHomeScreen extends StatefulWidget {
@@ -94,7 +93,6 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
               );
             },
           ),
-          const ThemeToggleButton(),
         ],
       ),
       body: Column(
@@ -133,8 +131,8 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
           Text(
             'Quick Actions',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+                  fontWeight: FontWeight.w600,
+                ),
           ),
           const SizedBox(height: 16),
           Row(
@@ -182,10 +180,10 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
   }) {
     return Card(
       elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)), // Changed from 16 to 8
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8), // Changed from 16 to 8
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -206,16 +204,16 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
               Text(
                 title,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                      fontWeight: FontWeight.w600,
+                    ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
                 subtitle,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.7),
-                ),
+                      color: Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.7),
+                    ),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -239,8 +237,8 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
               Text(
                 'My Crops',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
               TextButton.icon(
                 onPressed: _loadCrops,
@@ -404,15 +402,15 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
                       Text(
                         crop['cropName'] ?? 'Unknown Crop',
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                              fontWeight: FontWeight.w600,
+                            ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         '${crop['quantity'] ?? 0} kg available',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.7),
-                        ),
+                              color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.7),
+                            ),
                       ),
                       const SizedBox(height: 8),
                       Row(
@@ -437,9 +435,9 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
                           Text(
                             '৳${crop['price'] ?? 0}/kg',
                             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: AppColors.primaryGreen,
-                              fontWeight: FontWeight.w600,
-                            ),
+                                  color: AppColors.primaryGreen,
+                                  fontWeight: FontWeight.w600,
+                                ),
                           ),
                         ],
                       ),

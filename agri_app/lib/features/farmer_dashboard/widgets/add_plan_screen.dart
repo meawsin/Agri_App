@@ -138,7 +138,7 @@ class _AddPlanScreenState extends State<AddPlanScreen> {
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 decoration: const InputDecoration(labelText: 'Farming Method'),
-                value: _farmingMethod,
+                initialValue: _farmingMethod,
                 items: ['Organic', 'Conventional', 'Mixed'].map((String method) {
                   return DropdownMenuItem<String>(value: method, child: Text(method));
                 }).toList(),
