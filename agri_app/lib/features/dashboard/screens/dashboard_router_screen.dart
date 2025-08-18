@@ -4,6 +4,7 @@ import 'package:agri_app/shared/utils/session_manager.dart';
 import 'package:agri_app/features/farmer_dashboard/screens/farmer_home_screen.dart';
 import 'package:agri_app/features/agent_dashboard/screens/agent_home_screen.dart';
 import 'package:agri_app/features/retailer_dashboard/screens/retailer_home_screen.dart';
+
 import 'package:agri_app/features/auth/screens/login_screen.dart';
 
 class DashboardRouterScreen extends StatefulWidget {
@@ -34,9 +35,35 @@ class _DashboardRouterScreenState extends State<DashboardRouterScreen> {
               return const AgentHomeScreen();
             case 'Retailer':
               return const RetailerHomeScreen();
-            // Add an Admin case if you have an admin dashboard
-            // case 'Admin':
-            //   return const AdminHomeScreen();
+                  // Admin users should use the separate web application
+      case 'Admin':
+        return Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.computer, size: 64, color: Colors.grey),
+                const SizedBox(height: 16),
+                const Text(
+                  'Admin Dashboard',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Please use the web application for admin functions',
+                  style: TextStyle(fontSize: 16, color: Colors.grey),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () {
+                    // You can add a URL launcher here to open the web app
+                  },
+                  child: const Text('Open Admin Web App'),
+                ),
+              ],
+            ),
+          ),
+        );
             default:
               // If user type is unknown, log them out
               return const LoginScreen();

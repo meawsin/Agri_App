@@ -5,6 +5,8 @@ import 'package:agri_app/shared/utils/session_manager.dart';
 import 'package:agri_app/features/profile/widgets/edit_profile_dialog.dart';
 import 'package:agri_app/features/profile/widgets/edit_payment_dialog.dart';
 import 'package:agri_app/features/profile/widgets/change_password_dialog.dart';
+import 'package:agri_app/shared/theme/app_colors.dart';
+import 'package:agri_app/features/auth/screens/login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -180,12 +182,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _buildProfileTile(Icons.location_on, 'Location', _userData!['location'] ?? 'Not set', 'location'),
                       _buildProfileTile(Icons.payment, 'Payment', _formatPaymentMethod(), 'paymentMethod'),
                       _buildProfileTile(Icons.verified_user, 'NID Status', _userData!['nidStatus'], null),
-                      _buildProfileTile(Icons.lock, 'Password', '••••••••', 'password'),
                       const SizedBox(height: 24),
                       _buildSectionTitle('Settings'),
-                      _buildSettingsTile(Icons.color_lens, 'Theme', 'Light'),
+                      _buildSettingsTile(Icons.color_lens, 'Theme', 'Light', isTheme: true),
                       _buildSettingsTile(Icons.language, 'Language', 'English'),
                       _buildSettingsTile(Icons.lock, 'Change Password', '', isPassword: true),
+                      const SizedBox(height: 24),
+                      _buildLogoutButton(),
                     ],
                   ),
                 ),
@@ -251,7 +254,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildSettingsTile(IconData icon, String title, String value, {bool isPassword = false}) {
+  Widget _buildSettingsTile(IconData icon, String title, String value, {bool isPassword = false, bool isTheme = false}) {
     return Card(
       child: ListTile(
         leading: Icon(icon),
@@ -263,7 +266,104 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const Icon(Icons.chevron_right),
           ],
         ),
-        onTap: isPassword ? _showChangePasswordDialog : () {},
+        onTap: isPassword 
+            ? _showChangePasswordDialog 
+            : isTheme 
+                ? _showThemeDialog 
+                : () {},
+      ),
+    );
+  }
+
+  void _showThemeDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Choose Theme'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.light_mode),
+              title: const Text('Light Theme'),
+              onTap: () {
+                // TODO: Implement theme switching
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Theme switching coming soon!')),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.dark_mode),
+              title: const Text('Dark Theme'),
+              onTap: () {
+                // TODO: Implement theme switching
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Theme switching coming soon!')),
+                );
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLogoutButton() {
+    return Card(
+      color: AppColors.errorRed.withOpacity(0.1),
+      child: ListTile(
+        leading: Icon(Icons.logout, color: AppColors.errorRed),
+        title: Text(
+          'Logout',
+          style: TextStyle(
+            color: AppColors.errorRed,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _showLogoutDialog(),
+      ),
+    );
+  }
+
+  void _showLogoutDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Logout'),
+        content: const Text('Are you sure you want to logout?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.of(context).pop();
+              await _sessionManager.clearToken();
+              if (mounted) {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (context) => const LoginScreen()),
+                  (Route<dynamic> route) => false,
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.errorRed,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Logout'),
+          ),
+        ],
       ),
     );
   }

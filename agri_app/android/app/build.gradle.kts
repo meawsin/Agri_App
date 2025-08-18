@@ -11,12 +11,12 @@ android {
     ndkVersion = "27.0.12077973"
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
 
     kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
+        jvmTarget = JavaVersion.VERSION_1_8.toString() // This line is now aligned
     }
 
     defaultConfig {
@@ -41,4 +41,12 @@ android {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // You might have other dependencies here
+    implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.1.0")
+
+    // ADD THIS LINE
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
 }

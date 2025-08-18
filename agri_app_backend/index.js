@@ -36,6 +36,10 @@ const orderRoutes = require('./routes/orderRoutes');
 const walletRoutes = require('./routes/walletRoutes');
 const transactionRoutes = require('./routes/transactionRoutes');
 const agentRoutes = require('./routes/agentroutes');
+const adminRoutes = require('./routes/adminRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const disasterRoutes = require('./routes/disasterRoutes');
+const qcAgentRoutes = require('./routes/qcAgentRoutes');
 
 app.use('/api/users', userRoutes);
 app.use('/api/crops', cropRoutes);
@@ -44,3 +48,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/wallets', walletRoutes);
 app.use('/api/transactions', transactionRoutes);
 app.use('/api/agent', agentRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/disasters', disasterRoutes);
+app.use('/api/qc-agents', qcAgentRoutes);
