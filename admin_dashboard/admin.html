@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agrilink Admin Dashboard</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Simple transition for page content */
+        .page-content {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+
+    <div id="dashboard-container" class="flex min-h-screen hidden">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 bg-white border-r border-gray-200 shadow-sm w-64 transform -translate-x-full lg:relative lg:translate-x-0 transition-transform duration-300 ease-in-out z-40 flex flex-col">
+            <div class="flex items-center justify-center p-6 border-b border-gray-200">
+                <svg class="h-8 w-8 text-green-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8C17 6.34 15.66 5 14 5s-3 1.34-3 3c0 .75.28 1.42.74 1.94.46.52.82 1.15.98 1.86A3 3 0 0 1 10 14c-1.66 0-3-1.34-3-3 0-1.08.57-2.02 1.43-2.56.86-.54 1.43-1.48 1.43-2.56C9.86 4.86 9 4 8 4s-1.86.86-1.86 1.88c0 1.08.57 2.02 1.43 2.56.86.54 1.43 1.48 1.43 2.56A5 5 0 0 0 2 14c0 2.76 2.24 5 5 5s5-2.24 5-5c0-.75-.28-1.42-.74-1.94-.46-.52-.82-1.15-.98-1.86A3 3 0 0 1 14 8z"></path></svg>
+                <h1 class="text-2xl font-bold text-gray-800 ml-2">Agrilink</h1>
+            </div>
+            <nav id="nav-links" class="mt-6 px-4 space-y-2">
+                <!-- Nav links will be injected here by JavaScript -->
+            </nav>
+            <div class="mt-auto p-4 border-t border-gray-200">
+                <div class="flex items-center">
+                    <img class="h-10 w-10 rounded-full object-cover" src="https://placehold.co/100x100/E2E8F0/4A5568?text=A" alt="Admin">
+                    <div class="ml-3">
+                        <p id="admin-name" class="text-sm font-semibold text-gray-800">Admin User</p>
+                        <p id="admin-email" class="text-xs text-gray-500">admin@agrilink.com</p>
+                    </div>
+                </div>
+                 <button id="logout-button" class="w-full mt-4 bg-red-500 text-white py-2 rounded-lg hover:bg-red-600 transition-colors">Logout</button>
+            </div>
+        </aside>
+        
+        <!-- Overlay for mobile sidebar -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/30 z-30 hidden lg:hidden"></div>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col">
+            <header class="bg-white border-b border-gray-200 p-4 flex items-center justify-between lg:justify-end shadow-sm sticky top-0 z-20">
+                <button id="menu-button" class="lg:hidden p-2 rounded-md text-gray-500 hover:bg-gray-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                </button>
+                <div class="flex items-center space-x-4">
+                    <button class="p-2 rounded-full text-gray-500 hover:bg-gray-100">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    </button>
+                    <button class="p-2 rounded-full text-gray-500 hover:bg-gray-100">
+                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V12a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                    </button>
+                </div>
+            </header>
+            <main id="main-content" class="flex-1 p-6 md:p-8 lg:p-10">
+                <!-- Page content will be injected here -->
+            </main>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const mainContent = document.getElementById('main-content');
+            const navLinksContainer = document.getElementById('nav-links');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const menuButton = document.getElementById('menu-button');
+            const logoutButton = document.getElementById('logout-button');
+            const dashboardContainer = document.getElementById('dashboard-container');
+
+            const API_BASE_URL = 'http://localhost:5000/api/admin'; // IMPORTANT: Your backend URL
+            let authToken = localStorage.getItem('agrilink-admin-token');
+            let adminUser = JSON.parse(localStorage.getItem('agrilink-admin-user'));
+
+            // --- Authentication Check ---
+            if (!authToken) {
+                window.location.href = 'login.html'; // Redirect to login page if no token
+                return;
+            } else {
+                dashboardContainer.classList.remove('hidden');
+                document.getElementById('admin-name').textContent = adminUser.name;
+                document.getElementById('admin-email').textContent = adminUser.email;
+            }
+            
+            // --- Fetch wrapper to include auth token ---
+            const authenticatedFetch = (url, options = {}) => {
+                const headers = {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${authToken}`,
+                    ...options.headers,
+                };
+                return fetch(url, { ...options, headers });
+            };
+
+            // --- Page Definitions ---
+            const pages = {
+                Dashboard: {
+                    title: 'Dashboard',
+                    icon: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>`,
+                    loader: loadDashboard
+                },
+                'Quality Management': {
+                    title: 'Quality Management',
+                    icon: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><path d="m9 14 2 2 4-4"></path></svg>`,
+                    loader: loadQualityManagement
+                },
+                Funds: {
+                    title: 'Funds',
+                    icon: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="22" x2="12" y2="18"></line><line x1="3" y1="22" x2="21" y2="22"></line><line x1="3" y1="18" x2="3" y2="15"></line><line x1="21" y1="18" x2="21" y2="15"></line><path d="M5.27 15h13.46a2 2 0 0 0 1.79-1.11L21 12a2 2 0 0 0-1.79-2.89L17.66 9H6.34L4.21 9.11A2 2 0 0 0 3 11v1a2 2 0 0 0 1.79 1.89L5.27 15z"></path><path d="M3 15v-1a2 2 0 0 1 1.21-1.89L5.27 12H18.73l1.06.11A2 2 0 0 1 21 14v1"></path><path d="M12 12l-2-3h4l-2 3z"></path><path d="M3 11V9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2"></path></svg>`,
+                    loader: loadFunds
+                },
+                Analytics: {
+                    title: 'Analytics',
+                    icon: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line><line x1="6" y1="20" x2="6" y2="16"></line></svg>`,
+                    loader: loadAnalytics
+                }
+            };
+
+            // --- Navigation Handling ---
+            function showPage(pageKey) {
+                mainContent.innerHTML = `<div class="flex justify-center items-center h-64"><div class="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div></div>`;
+                
+                document.querySelectorAll('#nav-links button').forEach(btn => {
+                    btn.className = 'w-full flex items-center px-4 py-3 text-left text-sm font-medium rounded-lg transition-colors duration-200 text-gray-600 hover:bg-green-50 hover:text-green-700';
+                });
+                const activeButton = document.querySelector(`#nav-links button[data-page="${pageKey}"]`);
+                if (activeButton) {
+                    activeButton.className = 'w-full flex items-center px-4 py-3 text-left text-sm font-medium rounded-lg transition-colors duration-200 bg-green-600 text-white shadow-lg';
+                }
+
+                pages[pageKey].loader();
+                
+                if (window.innerWidth < 1024) {
+                    sidebar.classList.add('-translate-x-full');
+                    overlay.classList.add('hidden');
+                }
+            }
+            
+            // --- Data Loaders and Renderers ---
+
+            async function loadDashboard() {
+                try {
+                    const res = await authenticatedFetch(`${API_BASE_URL}/dashboard-stats`);
+                    if (!res.ok) throw new Error('Failed to fetch');
+                    const data = await res.json();
+                    
+                    mainContent.innerHTML = `
+                        <h2 class="text-3xl font-bold text-gray-800 mb-6">Dashboard</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            <div class="bg-white p-6 rounded-lg shadow-md"><div><p class="text-sm font-medium text-gray-500">Active Users</p><p class="text-3xl font-bold text-gray-800">${data.activeUsers.toLocaleString()}</p></div></div>
+                            <div class="bg-white p-6 rounded-lg shadow-md"><div><p class="text-sm font-medium text-gray-500">Active Orders</p><p class="text-3xl font-bold text-gray-800">${data.activeOrders.toLocaleString()}</p></div></div>
+                            <div class="bg-white p-6 rounded-lg shadow-md"><div><p class="text-sm font-medium text-gray-500">Total Payments</p><p class="text-3xl font-bold text-gray-800">$${data.revenue.toLocaleString()}</p></div></div>
+                            <div class="bg-white p-6 rounded-lg shadow-md"><div><p class="text-sm font-medium text-gray-500">Open Disputes</p><p class="text-3xl font-bold text-gray-800">${data.openDisputes.toLocaleString()}</p></div></div>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+                            <div class="bg-white p-6 rounded-lg shadow-md"><h3 class="font-semibold text-gray-700 mb-4">User Growth</h3><canvas id="userGrowthChart"></canvas></div>
+                            <div class="bg-white p-6 rounded-lg shadow-md"><h3 class="font-semibold text-gray-700 mb-4">Sales Overview</h3><canvas id="salesOverviewChart"></canvas></div>
+                        </div>
+                    `;
+
+                    new Chart(document.getElementById('userGrowthChart'), { type: 'line', data: { labels: data.userGrowthLabels, datasets: [{ label: 'Active Users', data: data.userGrowthData, fill: true, borderColor: 'rgb(75, 192, 192)', tension: 0.1, backgroundColor: 'rgba(75, 192, 192, 0.1)' }] } });
+                    new Chart(document.getElementById('salesOverviewChart'), { type: 'bar', data: { labels: data.salesDataLabels, datasets: [{ label: 'Revenue ($)', data: data.salesData, borderColor: 'rgb(255, 99, 132)', backgroundColor: 'rgba(255, 99, 132, 0.5)' }] } });
+                } catch (error) {
+                    mainContent.innerHTML = `<p class="text-red-500">Error loading dashboard data. Your session may have expired. Please <a href="login.html" class="font-bold underline">log in again</a>.</p>`;
+                    console.error(error);
+                }
+            }
+
+            async function loadQualityManagement() {
+                 try {
+                    const [reportsRes, disputesRes] = await Promise.all([
+                        authenticatedFetch(`${API_BASE_URL}/qc-reports`),
+                        authenticatedFetch(`${API_BASE_URL}/disputes`)
+                    ]);
+                    if (!reportsRes.ok || !disputesRes.ok) throw new Error('Failed to fetch');
+                    const reports = await reportsRes.json();
+                    const disputes = await disputesRes.json();
+
+                    const reportsHtml = reports.map(r => `
+                        <tr class="bg-white border-b hover:bg-gray-50">
+                            <td class="px-6 py-4">${r._id}</td>
+                            <td class="px-6 py-4">${r.productName}</td>
+                            <td class="px-6 py-4">${r.supplierName}</td>
+                            <td class="px-6 py-4">${new Date(r.reportDate).toLocaleDateString()}</td>
+                            <td class="px-6 py-4">${getStatusBadge(r.status)}</td>
+                            <td class="px-6 py-4"><a href="#" class="font-medium text-green-600 hover:underline">View</a></td>
+                        </tr>`).join('');
+
+                    const disputesHtml = disputes.map(d => `
+                        <tr class="bg-white border-b hover:bg-gray-50">
+                            <td class="px-6 py-4">${d._id}</td>
+                            <td class="px-6 py-4">${d.order}</td>
+                            <td class="px-6 py-4">${d.user?.name || 'N/A'}</td>
+                            <td class="px-6 py-4">${d.reason}</td>
+                            <td class="px-6 py-4">${getStatusBadge(d.status)}</td>
+                            <td class="px-6 py-4"><button class="font-medium text-green-600 hover:underline">Manage</button></td>
+                        </tr>`).join('');
+
+                    mainContent.innerHTML = `
+                        <h2 class="text-3xl font-bold text-gray-800 mb-6">Quality Management</h2>
+                        <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+                            <h3 class="text-xl font-semibold text-gray-700 mb-4">QC Reports</h3>
+                            <div class="overflow-x-auto"><table class="w-full text-sm text-left text-gray-500">
+                                <thead class="text-xs text-gray-700 uppercase bg-gray-50"><tr><th class="px-6 py-3">ID</th><th class="px-6 py-3">Product</th><th class="px-6 py-3">Supplier</th><th class="px-6 py-3">Date</th><th class="px-6 py-3">Status</th><th class="px-6 py-3">Action</th></tr></thead>
+                                <tbody>${reportsHtml}</tbody>
+                            </table></div>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md">
+                            <h3 class="text-xl font-semibold text-gray-700 mb-4">Dispute Resolution</h3>
+                            <div class="overflow-x-auto"><table class="w-full text-sm text-left text-gray-500">
+                                <thead class="text-xs text-gray-700 uppercase bg-gray-50"><tr><th class="px-6 py-3">ID</th><th class="px-6 py-3">Order ID</th><th class="px-6 py-3">User</th><th class="px-6 py-3">Reason</th><th class="px-6 py-3">Status</th><th class="px-6 py-3">Action</th></tr></thead>
+                                <tbody>${disputesHtml}</tbody>
+                            </table></div>
+                        </div>
+                    `;
+                 } catch(error) {
+                    mainContent.innerHTML = `<p class="text-red-500">Error loading quality management data. Your session may have expired. Please <a href="login.html" class="font-bold underline">log in again</a>.</p>`;
+                    console.error(error);
+                 }
+            }
+            
+            async function loadFunds() {
+                try {
+                    const res = await authenticatedFetch(`${API_BASE_URL}/funds-overview`);
+                    if (!res.ok) throw new Error('Failed to fetch');
+                    const data = await res.json();
+
+                    const transactionsHtml = data.transactions.map(tx => `
+                        <tr class="bg-white border-b hover:bg-gray-50">
+                            <td class="px-6 py-4">${tx._id}</td>
+                            <td class="px-6 py-4">${tx.type}</td>
+                            <td class="px-6 py-4 font-semibold text-gray-800">$${tx.amount.toLocaleString()}</td>
+                            <td class="px-6 py-4">${tx.order || ''}</td>
+                            <td class="px-6 py-4">${new Date(tx.date).toLocaleDateString()}</td>
+                        </tr>`).join('');
+
+                    mainContent.innerHTML = `
+                        <h2 class="text-3xl font-bold text-gray-800 mb-6">Funds Management</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                            <div class="bg-white p-6 rounded-lg shadow-md"><div><p class="text-sm font-medium text-gray-500">Disaster Management Fund</p><p class="text-3xl font-bold text-gray-800">$${data.disasterFund.toLocaleString()}</p></div></div>
+                            <div class="bg-white p-6 rounded-lg shadow-md"><div><p class="text-sm font-medium text-gray-500">Total in Escrow</p><p class="text-3xl font-bold text-gray-800">$${data.escrowTotal.toLocaleString()}</p></div></div>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md">
+                            <h3 class="text-xl font-semibold text-gray-700 mb-4">Recent Transactions</h3>
+                            <div class="overflow-x-auto"><table class="w-full text-sm text-left text-gray-500">
+                                <thead class="text-xs text-gray-700 uppercase bg-gray-50"><tr><th class="px-6 py-3">ID</th><th class="px-6 py-3">Type</th><th class="px-6 py-3">Amount</th><th class="px-6 py-3">Details</th><th class="px-6 py-3">Date</th></tr></thead>
+                                <tbody>${transactionsHtml}</tbody>
+                            </table></div>
+                        </div>
+                    `;
+                } catch (error) {
+                    mainContent.innerHTML = `<p class="text-red-500">Error loading funds data. Your session may have expired. Please <a href="login.html" class="font-bold underline">log in again</a>.</p>`;
+                    console.error(error);
+                }
+            }
+
+            async function loadAnalytics() {
+                try {
+                    const res = await authenticatedFetch(`${API_BASE_URL}/analytics-data`);
+                    if (!res.ok) throw new Error('Failed to fetch');
+                    const data = await res.json();
+                    
+                    mainContent.innerHTML = `
+                        <h2 class="text-3xl font-bold text-gray-800 mb-6">Analytics</h2>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="bg-white p-6 rounded-lg shadow-md"><h3 class="font-semibold text-gray-700 mb-4">Sales Trends</h3><canvas id="salesTrendsChart"></canvas></div>
+                            <div class="bg-white p-6 rounded-lg shadow-md"><h3 class="font-semibold text-gray-700 mb-4">Regional Supply/Demand</h3><canvas id="supplyDemandChart"></canvas></div>
+                            <div class="bg-white p-6 rounded-lg shadow-md col-span-1 lg:col-span-2"><h3 class="font-semibold text-gray-700 mb-4">Top Product Performance</h3><div class="max-w-md mx-auto"><canvas id="productPerformanceChart"></canvas></div></div>
+                        </div>
+                    `;
+                    
+                    new Chart(document.getElementById('salesTrendsChart'), { type: 'line', data: data.salesTrends });
+                    new Chart(document.getElementById('supplyDemandChart'), { type: 'bar', data: data.supplyDemand, options: { indexAxis: 'y' } });
+                    new Chart(document.getElementById('productPerformanceChart'), { type: 'pie', data: data.productPerformance });
+                } catch (error) {
+                    mainContent.innerHTML = `<p class="text-red-500">Error loading analytics data. Your session may have expired. Please <a href="login.html" class="font-bold underline">log in again</a>.</p>`;
+                    console.error(error);
+                }
+            }
+
+            function getStatusBadge(status) {
+                const baseClasses = "px-3 py-1 text-xs font-semibold rounded-full";
+                let statusClasses = "";
+                switch (status?.toLowerCase()) {
+                    case 'approved': case 'resolved': statusClasses = "bg-green-100 text-green-800"; break;
+                    case 'pending': case 'in progress': statusClasses = "bg-yellow-100 text-yellow-800"; break;
+                    case 'rejected': case 'open': statusClasses = "bg-red-100 text-red-800"; break;
+                    default: statusClasses = "bg-gray-100 text-gray-800";
+                }
+                return `<span class="${baseClasses} ${statusClasses}">${status}</span>`;
+            }
+
+            // --- Initial Setup ---
+            function initialize() {
+                // Create nav links
+                Object.keys(pages).forEach(key => {
+                    const page = pages[key];
+                    const button = document.createElement('button');
+                    button.dataset.page = key;
+                    button.innerHTML = `${page.icon}<span class="ml-3">${page.title}</span>`;
+                    button.onclick = () => showPage(key);
+                    navLinksContainer.appendChild(button);
+                });
+
+                // Mobile sidebar toggle
+                menuButton.addEventListener('click', () => {
+                    sidebar.classList.toggle('-translate-x-full');
+                    overlay.classList.toggle('hidden');
+                });
+                overlay.addEventListener('click', () => {
+                    sidebar.classList.add('-translate-x-full');
+                    overlay.classList.add('hidden');
+                });
+
+                logoutButton.addEventListener('click', () => {
+                    localStorage.removeItem('agrilink-admin-token');
+                    localStorage.removeItem('agrilink-admin-user');
+                    window.location.href = 'login.html';
+                });
+                
+                // Load initial page
+                showPage('Dashboard');
+            }
+
+            initialize();
+        });
+    </script>
+</body>
+</html>

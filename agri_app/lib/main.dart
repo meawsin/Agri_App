@@ -19,7 +19,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'AgriLink',
-      theme: AppTheme.lightTheme, // Directly use the light theme
+      theme: AppTheme.lightTheme,
       debugShowCheckedModeBanner: false,
       home: const AuthCheckScreen(), 
     );

@@ -166,10 +166,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _calculateProfileCompleteness() {
     if (_userData == null) return 0;
     int score = 0;
-    if (_userData!['name'] != null && _userData!['name'].isNotEmpty)
+    if (_userData!['name'] != null && _userData!['name'].isNotEmpty) {
       score += 25;
-    if (_userData!['location'] != null && _userData!['location'].isNotEmpty)
+    }
+    if (_userData!['location'] != null && _userData!['location'].isNotEmpty) {
       score += 25;
+    }
 
     final paymentMethod = _userData!['paymentMethod'];
     if (paymentMethod is Map &&

@@ -1,402 +1,168 @@
-// routes/adminRoutes.js
+// agri_app_backend/routes/adminRoutes.js
+
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/authMiddleware');
 const User = require('../models/userModel');
-const Crop = require('../models/cropModel');
 const Order = require('../models/orderModel');
-const Wallet = require('../models/walletModel');
-const Disaster = require('../models/disasterModel');
-const QCAgent = require('../models/qcAgentModel');
-const Notification = require('../models/notificationModel');
+const Transaction = require('../models/transactionModel');
+// You might need to create these models if they don't exist
+// const QCReport = require('../models/qcReportModel');
+// const Dispute = require('../models/disputeModel');
 
-// Middleware to check if user is admin
-const adminAuth = async (req, res, next) => {
-    try {
-        if (req.user.userType !== 'Admin') {
-            return res.status(403).json({ message: 'Access denied. Admin only.' });
-        }
-        next();
-    } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
-    }
-};
+// --- GEMINI API SETUP ---
+// Make sure to install the Google Generative AI SDK
+// npm install @google/generative-ai
+const { GoogleGenerativeAI } = require('@google/generative-ai');
 
-// @route   GET /api/admin/dashboard
-// @desc    Get admin dashboard overview
-// @access  Private (Admin only)
-router.get('/dashboard', auth, adminAuth, async (req, res) => {
+// IMPORTANT: Add your GEMINI_API_KEY to your .env file
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+
+
+// --- DASHBOARD STATS ---
+router.get('/dashboard-stats', async (req, res) => {
     try {
-        // Get counts
-        const totalUsers = await User.countDocuments();
-        const totalFarmers = await User.countDocuments({ userType: 'Farmer' });
-        const totalAgents = await User.countDocuments({ userType: 'Farmer Agent' });
-        const totalRetailers = await User.countDocuments({ userType: 'Retailer' });
+        const activeUsers = await User.countDocuments({ role: { $ne: 'admin' } });
+        const activeOrders = await Order.countDocuments({ status: { $in: ['pending', 'processing'] } });
+        const openDisputes = 0; // Replace with your dispute model logic
         
-        const totalCrops = await Crop.countDocuments();
-        const availableCrops = await Crop.countDocuments({ listingStatus: 'Available' });
-        const pendingCrops = await Crop.countDocuments({ listingStatus: 'Pending' });
-        
-        const totalOrders = await Order.countDocuments();
-        const pendingOrders = await Order.countDocuments({ orderStatus: 'Pending' });
-        const disputedOrders = await Order.countDocuments({ 'disputeInfo.isDisputed': true });
-        
-        const totalDisasters = await Disaster.countDocuments();
-        const pendingDisasters = await Disaster.countDocuments({ verificationStatus: 'Pending' });
-        
-        // Get recent activities
-        const recentOrders = await Order.find()
-            .sort({ createdAt: -1 })
-            .limit(5)
-            .populate('buyer', 'name userType')
-            .populate('seller', 'name userType');
-        
-        const recentDisasters = await Disaster.find()
-            .sort({ createdAt: -1 })
-            .limit(5)
-            .populate('reportedBy', 'name userType');
+        // Simplified revenue calculation
+        const successfulTransactions = await Transaction.find({ status: 'completed' });
+        const revenue = successfulTransactions.reduce((acc, curr) => acc + curr.amount, 0);
+
+        // Dummy data for charts - replace with real aggregation queries
+        const userGrowthLabels = ['May', 'June', 'July', 'August', 'September'];
+        const userGrowthData = [10, 25, 40, 60, activeUsers];
+        const salesDataLabels = ['May', 'June', 'July', 'August', 'September'];
+        const salesData = [12000, 19000, 30000, 50000, revenue];
 
         res.json({
-            counts: {
-                users: { total: totalUsers, farmers: totalFarmers, agents: totalAgents, retailers: totalRetailers },
-                crops: { total: totalCrops, available: availableCrops, pending: pendingCrops },
-                orders: { total: totalOrders, pending: pendingOrders, disputed: disputedOrders },
-                disasters: { total: totalDisasters, pending: pendingDisasters }
-            },
-            recentActivities: {
-                orders: recentOrders,
-                disasters: recentDisasters
-            }
+            activeUsers,
+            activeOrders,
+            openDisputes,
+            revenue,
+            userGrowthLabels,
+            userGrowthData,
+            salesDataLabels,
+            salesData
         });
     } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Error fetching dashboard stats', error: error.message });
     }
 });
 
-// @route   GET /api/admin/users
-// @desc    Get all users with filtering and pagination
-// @access  Private (Admin only)
-router.get('/users', auth, adminAuth, async (req, res) => {
+// --- QUALITY MANAGEMENT ---
+router.get('/qc-reports', async (req, res) => {
+    // Replace with your actual QCReport model and logic
+    res.json([
+        { _id: 'QC001', productName: 'Organic Tomatoes', supplierName: 'FreshFarms', reportDate: new Date(), status: 'Approved' }
+    ]);
+});
+
+router.get('/disputes', async (req, res) => {
+    // Replace with your actual Dispute model and logic
+    res.json([
+         { _id: 'D001', order: 'ORD-1023', user: { name: 'John Doe' }, reason: 'Incorrect item received', status: 'Open' }
+    ]);
+});
+
+// --- FUNDS ---
+router.get('/funds-overview', async (req, res) => {
     try {
-        const { page = 1, limit = 20, userType, status, search } = req.query;
-        
-        let query = {};
-        
-        if (userType) query.userType = userType;
-        if (status) query.status = status;
-        if (search) {
-            query.$or = [
-                { name: { $regex: search, $options: 'i' } },
-                { userId: { $regex: search, $options: 'i' } },
-                { location: { $regex: search, $options: 'i' } }
-            ];
-        }
-        
-        const users = await User.find(query)
-            .select('-password')
-            .sort({ createdAt: -1 })
-            .limit(limit * 1)
-            .skip((page - 1) * limit);
-        
-        const total = await User.countDocuments(query);
-        
-        res.json({
-            users,
-            totalPages: Math.ceil(total / limit),
-            currentPage: page,
-            total
-        });
+        const transactions = await Transaction.find().sort({ date: -1 }).limit(10);
+        const disasterFund = 50000; // Replace with real logic
+        const escrowTotal = 2500; // Replace with real logic
+
+        res.json({ transactions, disasterFund, escrowTotal });
     } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Error fetching funds overview', error: error.message });
     }
 });
 
-// @route   PUT /api/admin/users/:id/verify
-// @desc    Verify a user (especially agents)
-// @access  Private (Admin only)
-router.put('/users/:id/verify', auth, adminAuth, async (req, res) => {
+
+// --- ANALYTICS ---
+router.get('/analytics-data', async (req, res) => {
+    // In a real app, you would run aggregation queries on your database here
+    const analyticsData = {
+        salesTrends: {
+            labels: ['January', 'February', 'March', 'April', 'May', 'June', 'July'],
+            datasets: [{
+                label: 'Sales ($)',
+                data: [65000, 59000, 80000, 81000, 56000, 55000, 90000],
+                borderColor: 'rgb(75, 192, 192)',
+                backgroundColor: 'rgba(75, 192, 192, 0.5)',
+            }],
+        },
+        supplyDemand: {
+            labels: ['North', 'South', 'East', 'West', 'Central'],
+            datasets: [
+                { label: 'Supply', data: [120, 150, 180, 90, 200], backgroundColor: 'rgba(255, 99, 132, 0.5)' },
+                { label: 'Demand', data: [110, 160, 170, 100, 190], backgroundColor: 'rgba(54, 162, 235, 0.5)' },
+            ],
+        },
+        productPerformance: {
+            labels: ['Tomatoes', 'Avocados', 'Corn', 'Onions', 'Potatoes'],
+            datasets: [{
+                label: '# of Orders',
+                data: [120, 95, 80, 75, 150],
+                backgroundColor: ['rgba(255, 99, 132, 0.2)', 'rgba(54, 162, 235, 0.2)', 'rgba(255, 206, 86, 0.2)', 'rgba(75, 192, 192, 0.2)', 'rgba(153, 102, 255, 0.2)'],
+                borderColor: ['rgba(255, 99, 132, 1)', 'rgba(54, 162, 235, 1)', 'rgba(255, 206, 86, 1)', 'rgba(75, 192, 192, 1)', 'rgba(153, 102, 255, 1)'],
+                borderWidth: 1,
+            }],
+        },
+    };
+    res.json(analyticsData);
+});
+
+
+// --- GEMINI API ROUTES ---
+
+router.post('/suggest-dispute-steps', async (req, res) => {
     try {
-        const { verificationStatus, notes } = req.body;
-        const userId = req.params.id;
+        const { dispute } = req.body;
+        const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+
+        const prompt = `An e-commerce dispute has been filed. Details:
+- Order ID: ${dispute.order}
+- User: ${dispute.user?.name}
+- Reason for dispute: "${dispute.reason}"
+- Current status: ${dispute.status}
+
+Provide a concise, step-by-step action plan for an admin to resolve this dispute. Format the response as a numbered list.`;
         
-        const user = await User.findById(userId);
-        if (!user) {
-            return res.status(404).json({ message: 'User not found' });
-        }
-        
-        if (user.userType === 'Farmer Agent') {
-            user.isVerified = verificationStatus === 'Verified';
-            user.agentId = verificationStatus === 'Verified' ? `AG${Date.now()}` : null;
-        }
-        
-        user.nidStatus = verificationStatus;
-        
-        await user.save();
-        
-        // Create notification
-        await Notification.create({
-            recipient: userId,
-            type: 'System_Alert',
-            title: 'Account Verification Update',
-            message: `Your account verification status has been updated to: ${verificationStatus}`,
-            priority: verificationStatus === 'Verified' ? 'Normal' : 'High'
-        });
-        
-        res.json({ message: 'User verification updated successfully', user });
+        const result = await model.generateContent(prompt);
+        const response = await result.response;
+        const text = response.text();
+
+        res.json({ suggestion: text });
     } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Error generating suggestion from Gemini', error: error.message });
     }
 });
 
-// @route   GET /api/admin/quality-management
-// @desc    Get quality control reports and disputes
-// @access  Private (Admin only)
-router.get('/quality-management', auth, adminAuth, async (req, res) => {
+
+router.post('/generate-analytics-insights', async (req, res) => {
     try {
-        const { page = 1, limit = 20, status, cropType } = req.query;
+        const { analyticsData } = req.body;
+        const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+
+        const prompt = `Analyze the following e-commerce analytics data and provide a summary of key insights and actionable recommendations.
         
-        let query = {};
-        if (status) query.listingStatus = status;
-        if (cropType) query.cropName = { $regex: cropType, $options: 'i' };
-        
-        const crops = await Crop.find(query)
-            .populate('lister', 'name userType location')
-            .populate('qcAgent.agentId', 'name agentCode')
-            .sort({ createdAt: -1 })
-            .limit(limit * 1)
-            .skip((page - 1) * limit);
-        
-        const total = await Crop.countDocuments(query);
-        
-        // Get QC agent performance
-        const qcAgents = await QCAgent.find()
-            .populate('userId', 'name')
-            .sort({ averageRating: -1 });
-        
-        res.json({
-            crops,
-            qcAgents,
-            totalPages: Math.ceil(total / limit),
-            currentPage: page,
-            total
-        });
+        Data:
+        - Sales Trends (last 7 months): ${JSON.stringify(analyticsData.salesTrends.datasets[0].data)} with labels ${JSON.stringify(analyticsData.salesTrends.labels)}
+        - Regional Supply vs. Demand: ${JSON.stringify(analyticsData.supplyDemand.datasets)} with labels ${JSON.stringify(analyticsData.supplyDemand.labels)}
+        - Top Product Performance (# of orders): ${JSON.stringify(analyticsData.productPerformance.datasets[0].data)} with labels ${JSON.stringify(analyticsData.productPerformance.labels)}
+
+        Provide the analysis in three sections: "Sales Trends", "Supply/Demand Analysis", and "Product Performance". Use bullet points for key observations and recommendations.`;
+
+        const result = await model.generateContent(prompt);
+        const response = await result.response;
+        const text = response.text();
+
+        res.json({ insights: text });
     } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Error generating insights from Gemini', error: error.message });
     }
 });
 
-// @route   POST /api/admin/disaster-fund
-// @desc    Create disaster management fund allocation
-// @access  Private (Admin only)
-router.post('/disaster-fund', auth, adminAuth, async (req, res) => {
-    try {
-        const { disasterId, amount, description } = req.body;
-        
-        const disaster = await Disaster.findById(disasterId);
-        if (!disaster) {
-            return res.status(404).json({ message: 'Disaster not found' });
-        }
-        
-        disaster.disasterFundAllocated = amount;
-        disaster.fundStatus = 'Funds Allocated';
-        disaster.responseActions.push({
-            action: 'Fund Allocation',
-            description: `Admin allocated ${amount} BDT for disaster relief: ${description}`,
-            responsiblePerson: req.user.id,
-            status: 'Completed'
-        });
-        
-        await disaster.save();
-        
-        // Notify affected users
-        const affectedUserIds = disaster.affectedUsers.map(user => user.userId);
-        await Notification.createSystemNotification(
-            affectedUserIds,
-            'Disaster_Alert',
-            'Disaster Fund Allocated',
-            `Funds have been allocated for disaster relief in ${disaster.affectedArea}. Compensation will be processed soon.`,
-            { relatedOrder: disaster._id }
-        );
-        
-        res.json({ message: 'Disaster fund allocated successfully', disaster });
-    } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
-    }
-});
-
-// @route   GET /api/admin/analytics
-// @desc    Get analytics data for admin dashboard
-// @access  Private (Admin only)
-router.get('/analytics', auth, adminAuth, async (req, res) => {
-    try {
-        const { period = 'month' } = req.query;
-        
-        // Calculate date range
-        const now = new Date();
-        let startDate;
-        
-        switch (period) {
-            case 'week':
-                startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-                break;
-            case 'month':
-                startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-                break;
-            case 'quarter':
-                startDate = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
-                break;
-            case 'year':
-                startDate = new Date(now.getFullYear(), 0, 1);
-                break;
-            default:
-                startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-        }
-        
-        // Sales trends
-        const salesData = await Order.aggregate([
-            {
-                $match: {
-                    createdAt: { $gte: startDate },
-                    orderStatus: 'Delivered'
-                }
-            },
-            {
-                $group: {
-                    _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
-                    totalSales: { $sum: "$totalPrice" },
-                    orderCount: { $sum: 1 }
-                }
-            },
-            { $sort: { _id: 1 } }
-        ]);
-        
-        // Regional supply/demand
-        const regionalData = await Crop.aggregate([
-            {
-                $match: {
-                    createdAt: { $gte: startDate }
-                }
-            },
-            {
-                $lookup: {
-                    from: 'users',
-                    localField: 'lister',
-                    foreignField: '_id',
-                    as: 'listerInfo'
-                }
-            },
-            {
-                $group: {
-                    _id: { $arrayElemAt: ["$listerInfo.location", 0] },
-                    totalCrops: { $sum: 1 },
-                    totalQuantity: { $sum: "$quantity" },
-                    avgPrice: { $avg: "$price" }
-                }
-            }
-        ]);
-        
-        // Quality distribution
-        const qualityData = await Crop.aggregate([
-            {
-                $match: {
-                    createdAt: { $gte: startDate }
-                }
-            },
-            {
-                $group: {
-                    _id: "$qualityGrade",
-                    count: { $sum: 1 }
-                }
-            }
-        ]);
-        
-        res.json({
-            period,
-            startDate,
-            endDate: now,
-            salesTrends: salesData,
-            regionalData,
-            qualityDistribution: qualityData
-        });
-    } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
-    }
-});
-
-// @route   GET /api/admin/disputes
-// @desc    Get all disputes for resolution
-// @access  Private (Admin only)
-router.get('/disputes', auth, adminAuth, async (req, res) => {
-    try {
-        const { page = 1, limit = 20, status } = req.query;
-        
-        let query = { 'disputeInfo.isDisputed': true };
-        if (status) query['disputeInfo.disputeStatus'] = status;
-        
-        const disputes = await Order.find(query)
-            .populate('buyer', 'name userType')
-            .populate('seller', 'name userType')
-            .populate('crop', 'cropName images')
-            .sort({ 'disputeInfo.disputeDate': -1 })
-            .limit(limit * 1)
-            .skip((page - 1) * limit);
-        
-        const total = await Order.countDocuments(query);
-        
-        res.json({
-            disputes,
-            totalPages: Math.ceil(total / limit),
-            currentPage: page,
-            total
-        });
-    } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
-    }
-});
-
-// @route   PUT /api/admin/disputes/:id/resolve
-// @desc    Resolve a dispute
-// @access  Private (Admin only)
-router.put('/disputes/:id/resolve', auth, adminAuth, async (req, res) => {
-    try {
-        const { resolution, adminNotes, refundAmount } = req.body;
-        const orderId = req.params.id;
-        
-        const order = await Order.findById(orderId);
-        if (!order) {
-            return res.status(404).json({ message: 'Order not found' });
-        }
-        
-        order.disputeInfo.disputeStatus = 'Resolved';
-        order.disputeInfo.resolution = resolution;
-        order.disputeInfo.adminNotes = adminNotes;
-        
-        if (refundAmount && refundAmount > 0) {
-            // Process refund logic here
-            order.paymentStatus = 'Refunded';
-            order.escrowInfo.escrowStatus = 'Refunded';
-        }
-        
-        await order.save();
-        
-        // Notify both parties
-        const notificationData = {
-            type: 'Dispute_Update',
-            title: 'Dispute Resolved',
-            message: `Your dispute has been resolved: ${resolution}`,
-            relatedOrder: orderId
-        };
-        
-        await Notification.create(notificationData);
-        await Notification.create({
-            ...notificationData,
-            recipient: order.seller
-        });
-        
-        res.json({ message: 'Dispute resolved successfully', order });
-    } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
-    }
-});
 
 module.exports = router;

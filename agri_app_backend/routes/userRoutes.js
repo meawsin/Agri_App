@@ -1,21 +1,21 @@
-// routes/userRoutes.js
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/userModel');
 const Wallet = require('../models/walletModel');
-const auth = require('../middleware/authMiddleware'); // <-- THIS IS THE FIX
+const auth = require('../middleware/authMiddleware');
 
 // @route   POST /api/users/register
 // @desc    Register a new user securely and create their wallet
 router.post('/register', async (req, res) => {
     try {
-        const { userId, password, name, userType, location } = req.body;
+        const { userId, password, name, userType, location, email, mobile } = req.body;
 
-        const existingUser = await User.findOne({ userId });
+        // Check if user exists by userId, email, or mobile
+        const existingUser = await User.findOne({ $or: [{ userId }, { email }, { mobile }] });
         if (existingUser) {
-            return res.status(400).json({ message: "User with this ID already exists." });
+            return res.status(400).json({ message: "User with this ID, email, or mobile already exists." });
         }
 
         const salt = await bcrypt.genSalt(10);
@@ -25,6 +25,8 @@ router.post('/register', async (req, res) => {
             userId,
             password: hashedPassword,
             name,
+            email, // Added email
+            mobile, // Added mobile
             userType,
             location
         });
@@ -45,19 +47,28 @@ router.post('/register', async (req, res) => {
 });
 
 // @route   POST /api/users/login
-// @desc    Authenticate user and return a token
+// @desc    Authenticate user by email, mobile, or userId and return a token with user data
 router.post('/login', async (req, res) => {
     try {
-        const { userId, password } = req.body;
+        const { identifier, password } = req.body; // Changed to a generic 'identifier'
 
-        const user = await User.findOne({ userId });
+        // Build a query to find the user by email, mobile, or userId
+        const findQuery = {
+            $or: [
+                { email: identifier },
+                { mobile: identifier },
+                { userId: identifier }
+            ]
+        };
+
+        const user = await User.findOne(findQuery);
         if (!user) {
-            return res.status(400).json({ message: "Invalid credentials." });
+            return res.status(401).json({ message: "Invalid credentials." });
         }
 
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
-            return res.status(400).json({ message: "Invalid credentials." });
+            return res.status(401).json({ message: "Invalid credentials." });
         }
 
         const payload = {
@@ -67,20 +78,25 @@ router.post('/login', async (req, res) => {
             }
         };
 
-        jwt.sign(
+        const token = jwt.sign(
             payload,
             process.env.JWT_SECRET,
-            { expiresIn: '3h' },
-            (err, token) => {
-                if (err) throw err;
-                res.status(200).json({ token });
-            }
+            { expiresIn: '3h' }
         );
+        
+        // --- IMPORTANT: Return user data along with the token ---
+        res.status(200).json({
+            token,
+            name: user.name,
+            email: user.email,
+            role: user.userType.toLowerCase(),
+        });
 
     } catch (error) {
         res.status(500).json({ message: "Server error", error: error.message });
     }
 });
+
 
 // @route   GET /api/users/profile
 // @desc    Get the logged-in user's profile

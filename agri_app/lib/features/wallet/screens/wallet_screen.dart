@@ -33,13 +33,15 @@ class _WalletScreenState extends State<WalletScreen> {
     });
     try {
       final token = await _sessionManager.getToken();
-      if (token == null)
+      if (token == null) {
         throw Exception('Authentication error. Please log in again.');
+      }
 
       // Step 1: Get User Type
       _userType = await _sessionManager.getUserType();
-      if (_userType == null)
+      if (_userType == null) {
         throw Exception('Could not determine user type from token.');
+      }
 
       // Step 2: Get Wallet Data
       _walletData = await _apiService.getMyWallet(token);
